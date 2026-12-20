@@ -166,7 +166,7 @@ resources:
 app:
   runtime:
     name: nodejs24.x
-  id: ari:cloud:ecosystem::app/REPLACE-WITH-forge-register
+  id: ari:cloud:ecosystem::app/016b1e2b-843d-42f6-8782-43fb344297a1
 
 permissions:
   scopes:
