@@ -95,7 +95,7 @@ forge install --site <your-site>.atlassian.net --product confluence
 
 ## Privacy
 
-MANDATE stores gate decisions (time, project, agent name, Atlassian account ID of the caller, proposed change, decision, rules) in Forge storage on Atlassian's platform. It sends nothing outside Atlassian.
+MANDATE stores gate decisions (time, project, agent name, proposed change, decision, charter rules) in Forge storage on Atlassian's platform. It stores no personal data (no account IDs, emails or names of users) and sends nothing outside Atlassian. Uninstalling the app deletes its storage.
 
 ## License
 

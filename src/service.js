@@ -185,7 +185,6 @@ async function checkIntent(deps, input) {
     at: deps.now().toISOString(),
     project: pk,
     agentName: input.agentName || 'unknown agent',
-    accountId: deps.accountId || null,
     actionType: result.actionType,
     target: target ? target.key : null,
     proposedChange: cut(input.proposedChange, 300),
