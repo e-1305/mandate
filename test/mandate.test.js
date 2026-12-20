@@ -160,9 +160,25 @@ test('9. bad inputs return readable errors, not stack traces', async () => {
   await assert.rejects(service.runRecon(d, { projectKey: 'not a key!' }), /not a valid Jira project key/);
   await assert.rejects(service.runRecon(d, { projectKey: 'ZZZ' }), /was not found/);
   await assert.rejects(service.runRecon(d, { projectKey: 'MND' }), /No Intent Charter found/);
-  await assert.rejects(service.setupDemo(d, { projectKey: 'MND', spaceKey: 'NOPE' }), /space NOPE was not found/);
+  await assert.rejects(service.setupDemo(d, { projectKey: 'MND', spaceKey: 'no way!' }), /not a valid Confluence space key/);
   await service.setupDemo(d, { projectKey: 'MND', spaceKey: 'MAND' });
   await assert.rejects(service.checkIntent(d, { projectKey: 'MND', actionType: 'update', proposedChange: '  ' }), /Describe the proposed change/);
   const log = await service.getDecisionLog(d, { projectKey: 'MND' });
   assert.match(log.message, /No gate decisions yet/);
+});
+
+test('10. setup-demo on an empty site creates the Jira project and the Confluence space', async () => {
+  const fake = makeFake({ empty: true });
+  const d = deps(fake);
+  const r = await service.setupDemo(d, {});
+  assert.equal(r.projectCreated, true);
+  assert.equal(r.spaceCreated, true);
+  assert.equal(r.projectKey, 'MND');
+  assert.equal(r.spaceKey, 'MAND');
+  assert.equal(r.issuesCreated, 44);
+  const recon = await service.runRecon(d, { projectKey: 'MND' });
+  assert.deepEqual(recon.counts, { total: 40, aligned: 18, zombie: 8, orphan: 8, needsJudgment: 6 });
+  const again = await service.setupDemo(d, { projectKey: 'MND', spaceKey: 'MAND' });
+  assert.equal(again.projectCreated, false);
+  assert.equal(again.alreadySeeded, true);
 });

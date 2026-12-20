@@ -30,6 +30,34 @@ async function getProject(client, key) {
   }
 }
 
+// Creates a company-managed Kanban software project (the caller must be a Jira admin).
+async function createProject(client, key, name, leadAccountId) {
+  let lead = leadAccountId;
+  if (!lead) {
+    const me = await call(client, 'GET', '/rest/api/3/myself');
+    lead = me.accountId;
+  }
+  try {
+    await call(client, 'POST', '/rest/api/3/project', {
+      key,
+      name,
+      projectTypeKey: 'software',
+      projectTemplateKey: 'com.pyxis.greenhopper.jira:gh-simplified-kanban-classic',
+      leadAccountId: lead,
+      assigneeType: 'UNASSIGNED',
+    });
+  } catch (e) {
+    if (e.status === 400 && /key|exist/i.test(e.message)) {
+      throw new UserError(`Jira project ${key} exists but MANDATE cannot see it, or the key is taken. Use another project key.`);
+    }
+    if (e.status === 401 || e.status === 403) {
+      throw new UserError(`MANDATE could not create Jira project ${key}: you need to be a Jira admin. Create it yourself (Software > Kanban, key ${key}) and run setup again.`);
+    }
+    throw e;
+  }
+  return getProject(client, key);
+}
+
 async function searchAll(client, jql, fields, cap = 500) {
   const out = [];
   let nextPageToken;
@@ -110,4 +138,4 @@ async function addLabel(client, key, label) {
   await call(client, 'PUT', `/rest/api/3/issue/${enc(key)}`, { update: { labels: [{ add: label }] } });
 }
 
-module.exports = { call, UserError, projectKeyOf, getProject, searchAll, toLite, getIssue, bulkCreate, createIssue, link, addComment, addLabel, adf };
+module.exports = { call, UserError, projectKeyOf, getProject, createProject, searchAll, toLite, getIssue, bulkCreate, createIssue, link, addComment, addLabel, adf };

@@ -2,20 +2,16 @@
 
 // In-memory Jira + Confluence that answers the REST calls MANDATE makes. Test-only.
 
-function makeFake({ projectKey = 'MND', spaceKey = 'MAND' } = {}) {
+function makeFake({ projectKey = 'MND', spaceKey = 'MAND', empty = false } = {}) {
   const issues = new Map();
   const links = [];
   const comments = [];
   const pages = new Map();
   let seq = 0;
   let pageSeq = 100;
-  const spaces = [{ id: '9001', key: spaceKey, name: 'Mandate' }];
-  const projects = {
-    [projectKey]: {
-      key: projectKey,
-      issueTypes: [{ name: 'Epic', hierarchyLevel: 1 }, { name: 'Task', hierarchyLevel: 0 }, { name: 'Subtask', subtask: true, hierarchyLevel: -1 }],
-    },
-  };
+  const TYPES = [{ name: 'Epic', hierarchyLevel: 1 }, { name: 'Task', hierarchyLevel: 0 }, { name: 'Subtask', subtask: true, hierarchyLevel: -1 }];
+  const spaces = empty ? [] : [{ id: '9001', key: spaceKey, name: 'Mandate' }];
+  const projects = empty ? {} : { [projectKey]: { key: projectKey, issueTypes: TYPES } };
 
   const ok = (data, status = 200) => ({ status, data });
   const nf = () => ({ status: 404, data: { errorMessages: ['not found'] } });
@@ -57,6 +53,13 @@ function makeFake({ projectKey = 'MND', spaceKey = 'MAND' } = {}) {
       const p = projects[decodeURIComponent(m[1])];
       return p ? ok(p) : nf();
     }
+    if (method === 'GET' && path === '/rest/api/3/myself') return ok({ accountId: 'acc-me' });
+    if (method === 'POST' && path === '/rest/api/3/project') {
+      if (projects[body.key]) return { status: 400, data: { errors: { projectKey: 'A project with that key already exists.' } } };
+      if (!body.leadAccountId) return { status: 400, data: { errors: { lead: 'required' } } };
+      projects[body.key] = { key: body.key, name: body.name, issueTypes: TYPES };
+      return ok({ key: body.key }, 201);
+    }
     if (method === 'POST' && path === '/rest/api/3/search/jql') {
       const all = [...issues.values()].filter((i) => matchJql(body.jql, i));
       const start = body.nextPageToken ? Number(body.nextPageToken) : 0;
@@ -93,6 +96,10 @@ function makeFake({ projectKey = 'MND', spaceKey = 'MAND' } = {}) {
     let m;
     if (method === 'GET' && (m = /^\/wiki\/api\/v2\/spaces\?keys=([^&]+)/.exec(path))) {
       return ok({ results: spaces.filter((s) => s.key === decodeURIComponent(m[1])) });
+    }
+    if (method === 'POST' && path === '/wiki/rest/api/space') {
+      spaces.push({ id: String(9000 + spaces.length + 2), key: body.key, name: body.name });
+      return ok({ key: body.key });
     }
     if (method === 'GET' && (m = /^\/wiki\/api\/v2\/pages\?title=([^&]+)/.exec(path))) {
       const title = decodeURIComponent(m[1]);

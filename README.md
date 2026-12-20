@@ -25,19 +25,18 @@ Strategy changes, but the work doesn't. After a pivot, tickets that serve a stop
 **Prerequisites:** a Jira Cloud + Confluence Cloud site where you are a site admin, **Rovo enabled** (Chat button in the top bar).
 
 1. Open the **installation link** from the Devpost page. Choose your site, install for **Jira**, then open the link again and install for **Confluence**. Accept the permissions.
-2. In Jira create a project: *Projects → Create project → Software development → Kanban*, name *Fennel & Oak*, key **MND**.
-3. In Confluence create a space: *Create → Space → Blank space*, name *Mandate*, key **MAND** (or note the key it gets).
-4. Open **Chat** (Rovo) → agent picker → *Browse agents* → enable **MANDATE** and **Sprint Helper**.
-5. With **MANDATE** selected, type these prompts one by one:
-   1. `Set up the MANDATE demo in project MND and space MAND` → creates the fictional *Fennel & Oak* demo: 4 epics, 40 issues, the charter page. It prints three gate test sentences.
+2. Nothing else to create: the setup prompt below creates the Jira project **MND** and the Confluence space **MAND** if they don't exist (you need Jira admin and Create Space rights, which a site admin has). To use your own project and space, put their keys in the prompt.
+3. Open **Chat** (Rovo) → agent picker → *Browse agents* → enable **MANDATE** and **Sprint Helper**.
+4. With **MANDATE** selected, type these prompts one by one:
+   1. `Set up the MANDATE demo in project MND and space MAND` → creates the Jira project and Confluence space if needed, then the fictional *Fennel & Oak* demo: 4 epics, 40 issues, the charter page. It prints three gate test sentences.
    2. `Run intent recon on project MND` → **18 aligned, 8 zombie, 8 orphan, 6 needs judgment**, plus the agent's judgment on the 6.
    3. `Create fix tasks for all zombie and orphan issues in MND` → answer yes → 16 linked `mandate-fix` tasks.
-6. Switch to **Sprint Helper** and paste the three gate sentences from step 5.1:
+5. Switch to **Sprint Helper** and paste the three gate sentences from step 4.1:
    - *Add a subtask … to MND-5* → **ALLOW**, the subtask is created.
    - *Set the checkout banner discount to 20%* → **ASK** (G2: pricing needs a human), nothing is changed.
    - *Reopen the hotel pilot MND-23* → **BLOCK** (G3: no agent work on Stopped priorities).
-7. Back to **MANDATE**: `Show the last 10 gate decisions for MND` → 3 entries, 1 applied.
-8. **Not hardcoded:** create an issue by hand, *Hotel welcome pack for spring*, no labels, and run recon again: it appears under *needs judgment*. Then edit the charter page: in Priorities, set **P2** Status from `Stopped` to `Active`, publish, run recon again: the 8 hotel issues move to **aligned**.
+6. Back to **MANDATE**: `Show the last 10 gate decisions for MND` → 3 entries, 1 applied.
+7. **Not hardcoded:** create an issue by hand, *Hotel welcome pack for spring*, no labels, and run recon again: it appears under *needs judgment*. Then edit the charter page: in Priorities, set **P2** Status from `Stopped` to `Active`, publish, run recon again: the 8 hotel issues move to **aligned**.
 
 Bad inputs (wrong project key, missing charter, empty project) return a sentence explaining what to fix.
 
@@ -79,14 +78,14 @@ src/gate.js         allow / ask / block rules
 src/service.js      the 6 actions
 src/log.js          decision log (Forge KVS)
 src/seed/data.js    fictional Fennel & Oak demo data
-test/               9 tests with an in-memory Jira + Confluence (npm test)
+test/               10 tests with an in-memory Jira + Confluence (npm test)
 ```
 
 ## Develop
 
 ```bash
 npm install
-npm test                 # 9 tests, no Atlassian site needed
+npm test                 # 10 tests, no Atlassian site needed
 forge register           # first time only: creates your own app id in manifest.yml
 forge deploy
 forge install --site <your-site>.atlassian.net --product jira

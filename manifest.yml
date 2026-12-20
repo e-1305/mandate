@@ -32,18 +32,18 @@ modules:
       name: Set up MANDATE demo
       function: setupDemo
       actionVerb: GET
-      description: Creates the fictional Fennel & Oak demo (4 epics, 40 issues, an Intent Charter page) in the Jira project and Confluence space the user names. Safe to run twice.
+      description: Creates the fictional Fennel & Oak demo (4 epics, 40 issues, an Intent Charter page) in the Jira project and Confluence space the user names, creating the project and the space first if they do not exist. Defaults MND and MAND. Safe to run twice.
       inputs:
         projectKey:
           title: Jira project key
           type: string
-          required: true
-          description: Key of an existing Jira software project, for example MND
+          required: false
+          description: Jira project key to use or create, default MND
         spaceKey:
           title: Confluence space key
           type: string
-          required: true
-          description: Key of an existing Confluence space, for example MAND
+          required: false
+          description: Confluence space key to use or create, default MAND
     - key: run-recon
       name: Run intent recon
       function: runRecon
@@ -176,3 +176,6 @@ permissions:
     - write:page:confluence
     - read:space:confluence
     - storage:app
+    - manage:jira-project
+    - read:jira-user
+    - write:space:confluence

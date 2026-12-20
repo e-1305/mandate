@@ -44,9 +44,24 @@ async function loadCharter(deps, projectKey) {
 
 // ---------- setup-demo ----------
 async function setupDemo(deps, input) {
-  const pk = jira.projectKeyOf(input.projectKey);
-  const project = await jira.getProject(deps.client, pk);
-  const space = await conf.getSpace(deps.client, input.spaceKey);
+  const pk = jira.projectKeyOf(input.projectKey || 'MND');
+  const sk = String(input.spaceKey || 'MAND').trim().toUpperCase();
+  if (!/^[A-Z][A-Z0-9]{1,254}$/.test(sk)) throw new UserError(`"${input.spaceKey}" is not a valid Confluence space key (letters and digits, example: MAND).`);
+  let projectCreated = false;
+  let spaceCreated = false;
+  let project;
+  try {
+    project = await jira.getProject(deps.client, pk);
+  } catch (e) {
+    if (!(e instanceof UserError)) throw e;
+    project = await jira.createProject(deps.client, pk, 'Fennel & Oak', deps.accountId);
+    projectCreated = true;
+  }
+  let space = await conf.findSpace(deps.client, sk);
+  if (!space) {
+    space = await conf.createSpace(deps.client, sk, 'Mandate');
+    spaceCreated = true;
+  }
   const types = pickTypes(project);
   if (!types.task) throw new UserError(`Project ${pk} has no Task issue type. Use a Software or Business project.`);
 
@@ -87,6 +102,8 @@ async function setupDemo(deps, input) {
   return {
     projectKey: pk,
     spaceKey: space.key,
+    projectCreated,
+    spaceCreated,
     company: 'Fennel & Oak (fictional)',
     issuesCreated: created,
     alreadySeeded: created === 0,
