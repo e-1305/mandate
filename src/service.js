@@ -92,8 +92,14 @@ async function setupDemo(deps, input) {
   let page = await conf.findPageByTitle(deps.client, title, space.id);
   let pageCreated = false;
   if (!page) {
-    page = await conf.createPage(deps.client, space.id, title, renderCharter(CHARTER));
-    pageCreated = true;
+    try {
+      page = await conf.createPage(deps.client, space.id, title, renderCharter(CHARTER));
+      pageCreated = true;
+    } catch (e) {
+      // A parallel or earlier run may have just created it: reuse it.
+      if (!(e.status === 400 && /already exists/i.test(e.message))) throw e;
+      page = (await conf.findPageByTitle(deps.client, title, space.id)) || (await conf.findPageByTitle(deps.client, title)) || { id: null };
+    }
   }
 
   const allowKey = bySummary.get(ISSUES.find((i) => i.role === 'allowTarget').summary);

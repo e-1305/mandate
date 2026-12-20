@@ -25,7 +25,7 @@ Strategy changes, but the work doesn't. After a pivot, tickets that serve a stop
 **Prerequisites:** a Jira Cloud + Confluence Cloud site where you are a site admin, **Rovo enabled** (Chat button in the top bar).
 
 1. Open the **installation link** from the Devpost page. Choose your site, install for **Jira**, then open the link again and install for **Confluence**. Accept the permissions.
-2. Nothing else to create: the setup prompt below creates the Jira project **MND** and the Confluence space **MAND** if they don't exist (you need Jira admin and Create Space rights, which a site admin has). To use your own project and space, put their keys in the prompt.
+2. Create an empty Jira project (*Projects → Create project → Software development → Kanban*, key **MND**) and a blank Confluence space (key **MAND**). Setup tries to create them itself if they are missing, but Jira usually only lets a human admin create projects; it then tells you what to create.
 3. Open **Chat** (Rovo) → agent picker → *Browse agents* → enable **MANDATE** and **Sprint Helper**.
 4. With **MANDATE** selected, type these prompts one by one:
    1. `Set up the MANDATE demo in project MND and space MAND` → creates the Jira project and Confluence space if needed, then the fictional *Fennel & Oak* demo: 4 epics, 40 issues, the charter page. It prints three gate test sentences.
