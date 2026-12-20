@@ -1,0 +1,15 @@
+{
+  "name": "mandate",
+  "version": "1.0.0",
+  "description": "MANDATE: Rovo agents that follow intent, not just instructions (Codegeist 2026)",
+  "main": "src/index.js",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@forge/api": "^8.6.1",
+    "@forge/kvs": "^2.1.5"
+  }
+}

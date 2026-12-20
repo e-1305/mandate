@@ -1,0 +1,178 @@
+modules:
+  rovo:agent:
+    - key: mandate-agent
+      name: MANDATE
+      description: Checks Jira work and AI agent actions against your team's Intent Charter (north star, priorities, non-goals, guardrails).
+      prompt: resource:prompts;mandate.md
+      conversationStarters:
+        - Set up the MANDATE demo in project MND and space MAND
+        - Run intent recon on project MND
+        - Create fix tasks for all zombie and orphan issues in MND
+        - Show the last 10 gate decisions for MND
+      actions:
+        - setup-demo
+        - run-recon
+        - create-fix-tasks
+        - check-intent
+        - get-decision-log
+    - key: sprint-helper
+      name: Sprint Helper
+      description: Demo backlog agent. Every change it makes is gated by MANDATE's check-intent action.
+      prompt: resource:prompts;sprint-helper.md
+      conversationStarters:
+        - What can you change for me?
+      actions:
+        - check-intent
+        - apply-change
+
+  # All actions use actionVerb GET: non-GET Rovo actions can fail to fire (FRGE-1601).
+  # Writes are confirmed with the user by the agent prompts and gated in code (apply-change).
+  action:
+    - key: setup-demo
+      name: Set up MANDATE demo
+      function: setupDemo
+      actionVerb: GET
+      description: Creates the fictional Fennel & Oak demo (4 epics, 40 issues, an Intent Charter page) in the Jira project and Confluence space the user names. Safe to run twice.
+      inputs:
+        projectKey:
+          title: Jira project key
+          type: string
+          required: true
+          description: Key of an existing Jira software project, for example MND
+        spaceKey:
+          title: Confluence space key
+          type: string
+          required: true
+          description: Key of an existing Confluence space, for example MAND
+    - key: run-recon
+      name: Run intent recon
+      function: runRecon
+      actionVerb: GET
+      description: Reconciles open Jira work against the project's Intent Charter page and returns aligned, zombie (serves a stopped priority), orphan (serves nothing) and needsJudgment issues.
+      inputs:
+        projectKey:
+          title: Jira project key
+          type: string
+          required: true
+          description: Jira project key, for example MND
+    - key: create-fix-tasks
+      name: Create fix tasks
+      function: createFixTasks
+      actionVerb: GET
+      description: Creates one linked Jira task (label mandate-fix) per zombie or orphan issue found by intent recon. Only call after the user confirms.
+      inputs:
+        projectKey:
+          title: Jira project key
+          type: string
+          required: true
+          description: Jira project key, for example MND
+        issueKeys:
+          title: Issue keys
+          type: string
+          required: false
+          description: Optional comma-separated issue keys to limit the fixes to; empty means all zombie and orphan issues
+    - key: check-intent
+      name: Check intent
+      function: checkIntent
+      actionVerb: GET
+      description: Before any agent or person changes Jira work, returns allow, ask or block with the Intent Charter rules that apply, and records the decision in the MANDATE log.
+      inputs:
+        projectKey:
+          title: Jira project key
+          type: string
+          required: true
+          description: Jira project key, for example MND
+        actionType:
+          title: Action type
+          type: string
+          required: true
+          description: "One of: create, update, transition, close, delete, comment"
+        proposedChange:
+          title: Proposed change
+          type: string
+          required: true
+          description: One sentence describing the change
+        targetIssueKey:
+          title: Target issue key
+          type: string
+          required: false
+          description: Issue key if the change touches an existing issue, for example MND-5
+        agentName:
+          title: Agent name
+          type: string
+          required: false
+          description: Name of the agent or person proposing the change
+    - key: apply-change
+      name: Apply gated change
+      function: applyChange
+      actionVerb: GET
+      description: Applies one change to Jira only if MANDATE's check-intent returned allow for it in the last 5 minutes. Supports subtask, comment and label.
+      inputs:
+        gateLogId:
+          title: Gate log ID
+          type: string
+          required: true
+          description: The logId returned by check-intent
+        changeType:
+          title: Change type
+          type: string
+          required: true
+          description: "One of: subtask, comment, label"
+        targetIssueKey:
+          title: Target issue key
+          type: string
+          required: true
+          description: The issue the change applies to; must match the gate decision
+        text:
+          title: Text
+          type: string
+          required: true
+          description: Subtask summary, comment text or label
+    - key: get-decision-log
+      name: Get decision log
+      function: getDecisionLog
+      actionVerb: GET
+      description: Lists the latest MANDATE gate decisions (allow, ask, block) for a project, newest first.
+      inputs:
+        projectKey:
+          title: Jira project key
+          type: string
+          required: true
+          description: Jira project key, for example MND
+        limit:
+          title: How many
+          type: integer
+          required: false
+          description: Number of entries, 1 to 50, default 10
+
+  function:
+    - key: setupDemo
+      handler: index.setupDemo
+    - key: runRecon
+      handler: index.runRecon
+    - key: createFixTasks
+      handler: index.createFixTasks
+    - key: checkIntent
+      handler: index.checkIntent
+    - key: applyChange
+      handler: index.applyChange
+    - key: getDecisionLog
+      handler: index.getDecisionLog
+
+resources:
+  - key: prompts
+    path: prompts
+
+app:
+  runtime:
+    name: nodejs24.x
+  id: ari:cloud:ecosystem::app/REPLACE-WITH-forge-register
+
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:page:confluence
+    - write:page:confluence
+    - read:space:confluence
+    - storage:app
